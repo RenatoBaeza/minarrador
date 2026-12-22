@@ -29,6 +29,7 @@ export const SECTIONS: Record<LibrarySection, string> = {
   quickcopy: 'Quick copy',
   disk: 'Disk usage',
   todos: 'To-do',
+  autooff: 'Auto-off',
   settings: 'Settings',
 };
 
@@ -69,7 +70,8 @@ export const view: View = {
   tab: 'notes',
   /**
    * Which feature the sidebar has open: 'reader' (Recording — the rail and the
-   * meeting it has open), 'quickcopy', 'disk', 'todos' or 'settings'. Only the first shows the rail.
+   * meeting it has open), 'quickcopy', 'disk', 'todos',
+   * 'autooff' or 'settings'. Only the first shows the rail.
    */
   mode: 'reader',
   /** settingsState() from the main process, or null before it has been asked for. */

@@ -7,11 +7,11 @@
 
 import { enableDrag, invoke, listen } from './bridge-common.js';
 import type { LibraryBridge, LibrarySection, OpenTarget, SpeakerNames } from './bridges';
-import type { Health, LibrarySettingKey, LiveLine, Snippet, SyncKind, Todo } from '../shared/types';
+import type { AutoOffState, Health, LibrarySettingKey, LiveLine, Snippet, SyncKind, Todo } from '../shared/types';
 
 const TARGETS: readonly OpenTarget[] = ['folder', 'pdf', 'notes', 'transcript', 'audio'];
 const SPEAKERS: SpeakerNames = { mic: 'You', system: 'Others' };
-const SECTIONS: readonly LibrarySection[] = ['reader', 'quickcopy', 'disk', 'todos', 'settings'];
+const SECTIONS: readonly LibrarySection[] = ['reader', 'quickcopy', 'disk', 'todos', 'autooff', 'settings'];
 const SYNC_KINDS: readonly SyncKind[] = ['settings', 'snippets', 'todos', 'dictations'];
 
 const FIELDS: Record<LibrarySettingKey, (value: unknown) => unknown> = {
@@ -127,6 +127,12 @@ const api: LibraryBridge = {
     reveal: (id) => invoke('disk_reveal', { id: Number(id) }),
     trash: (id) => invoke('disk_trash', { id: Number(id) }),
     onProgress: (fn) => listen('disk:progress', (p) => fn(p ?? {})),
+  },
+  autoOff: {
+    get: () => invoke('autooff_get'),
+    start: (minutes) => invoke('autooff_start', { minutes: Math.max(0, Math.round(Number(minutes) || 0)) }),
+    cancel: () => invoke('autooff_cancel'),
+    onChanged: (fn) => listen<AutoOffState>('autooff:changed', (state) => fn(state)),
   },
   settings: {
     get: () => invoke('settings_get'),

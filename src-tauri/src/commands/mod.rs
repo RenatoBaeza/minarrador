@@ -3,6 +3,7 @@
 //! Every command checks which window sent it: the library's commands answer
 //! only the library, the archive's only the archive.
 
+pub mod auto_off;
 pub mod dictation;
 pub mod disk;
 pub mod library;

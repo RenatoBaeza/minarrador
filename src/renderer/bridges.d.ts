@@ -4,6 +4,7 @@
 // the two can never disagree about a method's name or what it returns.
 
 import type {
+  AutoOffState,
   DictateIndicatorState,
   Dictation,
   DiskChoice,
@@ -47,7 +48,7 @@ export interface DictationsBridge {
 export type OpenTarget = 'folder' | 'pdf' | 'notes' | 'transcript' | 'audio';
 
 /** The sidebar features main may open the library window onto. */
-export type LibrarySection = 'reader' | 'quickcopy' | 'disk' | 'todos' | 'settings';
+export type LibrarySection = 'reader' | 'quickcopy' | 'disk' | 'todos' | 'autooff' | 'settings';
 
 export interface LibraryBridge {
   speakers: SpeakerNames;
@@ -94,6 +95,14 @@ export interface LibraryBridge {
     reveal(id: number): Promise<boolean>;
     trash(id: number): Promise<Outcome>;
     onProgress(fn: (p: Partial<DiskProgress>) => void): void;
+  };
+
+  autoOff: {
+    get(): Promise<AutoOffState>;
+    /** Starts the shutdown timer, replacing one already running. */
+    start(minutes: number): Promise<Outcome>;
+    cancel(): Promise<AutoOffState>;
+    onChanged(fn: (state: AutoOffState) => void): void;
   };
 
   settings: {

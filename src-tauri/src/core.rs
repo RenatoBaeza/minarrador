@@ -13,6 +13,7 @@ use std::time::Instant;
 use tauri::AppHandle;
 use tokio_util::sync::CancellationToken;
 
+use crate::auto_off::AutoOff;
 use crate::capture::CaptureController;
 use crate::cloud::Cloud;
 use crate::dictation::DictationController;
@@ -89,6 +90,9 @@ pub struct AppState {
     pub last_progress_at: Option<Instant>,
     pub last_setup_at: Option<Instant>,
     pub indicator_generation: u64,
+    /// The timer that shuts the PC down, while one is set.
+    pub auto_off: Option<AutoOff>,
+    pub auto_off_generation: u64,
 }
 
 impl Default for AppState {
@@ -123,6 +127,8 @@ impl Default for AppState {
             last_progress_at: None,
             last_setup_at: None,
             indicator_generation: 0,
+            auto_off: None,
+            auto_off_generation: 0,
         }
     }
 }

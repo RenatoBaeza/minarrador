@@ -35,12 +35,13 @@ pub mod voice;
 pub mod pdf;
 pub mod tray;
 pub mod desktop_todos;
+pub mod auto_off;
 pub mod commands;
 pub mod app;
 
 use tauri::RunEvent;
 
-use commands::{dictation as dc, disk as dk, library as lc, settings as sc, sync as sy};
+use commands::{auto_off as ao, dictation as dc, disk as dk, library as lc, settings as sc, sync as sy};
 
 pub fn run() {
     // A fault in the core is logged, not fatal: a recording in progress is
@@ -110,6 +111,9 @@ pub fn run() {
             dk::disk_list,
             dk::disk_reveal,
             dk::disk_trash,
+            ao::autooff_get,
+            ao::autooff_start,
+            ao::autooff_cancel,
             dc::dictations_list,
             dc::dictations_update,
             dc::dictations_remove,

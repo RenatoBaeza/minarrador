@@ -24,7 +24,7 @@ Local-only meeting notes app for Windows. Records mic + system audio, transcribe
 │       ├── bridge-common.ts     # invoke/listen over window.__TAURI__, and title-bar dragging
 │       ├── *-bridge.ts          # One per window: installs window.library / .dictations / .dictateIndicator
 │       ├── bridges.d.ts         # The window.<name> API each bridge implements
-│       ├── library.*, library-*.ts   # The app window: sidebar + Recording, Quick copy, Disk usage, To-do, Settings
+│       ├── library.*, library-*.ts   # The app window: sidebar + Recording, Quick copy, Disk usage, To-do, Auto-off, Settings
 │       ├── library-account.ts   # Sidebar account button: "Sign in" when signed out, initial + sync dot when in
 │       ├── dictate-indicator.*  # Floating "listening" pill
 │       └── dictations.*         # Dictation history window
@@ -40,7 +40,7 @@ Local-only meeting notes app for Windows. Records mic + system audio, transcribe
 │       ├── recording.rs     # Start/stop/finalize, state.stopping, disk + duration guards, pipeline runs
 │       ├── services.rs      # Ollama refresh/launch, hotkeys, apply_setting, notes folder, login item
 │       ├── voice.rs         # Dictation start/stop/paste flow, mic test
-│       ├── commands/        # #[tauri::command]s, one module per namespace: library, settings, disk, dictation, sync
+│       ├── commands/        # #[tauri::command]s, one module per namespace: library, settings, disk, auto_off, dictation, sync
 │       ├── capture.rs       # Capture worker thread (owns the streams, mixes, levels) + CaptureController
 │       ├── audio.rs         # cpal sources, FIR resampler → 16 kHz, timeline SampleQueue
 │       ├── live.rs          # LiveTranscriber (segmenting + engines), SpeechDetector, SilenceDetector
@@ -60,6 +60,7 @@ Local-only meeting notes app for Windows. Records mic + system audio, transcribe
 │       ├── settings_gate.rs # What a settings patch from the window may change (pure)
 │       ├── wallpaper.rs     # Registry read/set + native rendering of the to-do panel
 │       ├── desktop_todos.rs # When to redraw the wallpaper, adopting/restoring the original
+│       ├── auto_off.rs      # Auto-off timer: warn, seal the recording, shut the PC down
 │       ├── tray.rs          # Tray icon & menu (rebuilt only when it changes)
 │       ├── paths.rs         # Meeting folder naming, file names, speaker labels, meeting_dir()
 │       ├── wav.rs           # WAV read/write, chunking, channel split, RMS
@@ -129,11 +130,12 @@ The four changes the window can make live in `commands/library.rs` and `recordin
 
 One download at a time (`state.setup`), cancellable: `settings_pull_model` accepts only the two model names the settings already use; `settings_install_whisper` only a key of `whisper_setup::MODELS`, and installs into `%APPDATA%\Minarrador\whisper` (zip unpacked with the `zip` crate). `open_ollama` launches the installed Ollama (`ollama app.exe` first, `ollama.exe serve` as fallback, detached) and waits up to 30 s for it to answer.
 
-### Quick copy, Disk usage, To-do
+### Quick copy, Disk usage, To-do, Auto-off
 
 - **Quick copy**: `snippets.json`, `stores::snippets::normalize` (keep `{label,text}`, drop empty bodies, 40 max). The tray lists them; a click copies.
 - **Disk usage**: `disk_choose` takes the folder from a native dialog, walks it once on a blocking thread (`DiskScan` records every directory's total; links counted, never followed), and hands the page opaque ids. `disk_trash` refuses the root and any folder holding a recording or mid-pipeline meeting, asks natively, uses the Recycle Bin and subtracts the weight itself.
 - **To-do**: `todos.json`, array order is the manual order; every other sort is computed in the page. **Desktop to-dos** (`desktopTodos`, off by default) draw the first `DESKTOP_MAX_TASKS` open tasks onto the wallpaper — a picture, not a window, so it survives Win+D. `desktop_todos.rs` copies the current wallpaper into `desktop-todos/original.*` (Windows overwrites its own TranscodedWallpaper), `wallpaper::render` composes it in its Fill/Fit/Stretch/Center/Tile style at the primary monitor's physical size with a blurred, darkened card drawn natively (`image` + `fontdue`, Segoe UI), saves `wallpaper-a/b.png` and sets it with `SystemParametersInfoW`. A 5 s poll notices a new user wallpaper (adopted as the new original), a display change, and midnight. Turning it off restores the original and deletes the folder.
+- **Auto-off** (`auto_off.rs`): one in-memory timer (`state.auto_off`, 1 minute to 24 h) with its own `SleepBlocker`; toasts at 5 and 1 minutes, a tray item to cancel. At the deadline it seals a recording (`UNPROCESSED.txt`), calls `win::power_off` (`ExitWindowsEx` with `EWX_FORCE`: no app can block it, unsaved work is lost) and leaves through `app::shutdown`. A deadline missed by over a minute (the PC slept) is dropped. In a debug build `MINARRADOR_AUTO_OFF_DRY_RUN=1` does everything but the shutdown — **set it when testing**.
 
 ### Voice input (`voice.rs`, `dictation.rs`)
 
@@ -232,6 +234,7 @@ Stages in `pipeline.rs` take the meeting dir, the injected closures (`AsrFn`, `C
 | `library_health`, `library_initial_section`, `library_minimize`, `library_close` | library | health / section or `null` / — |
 | `snippets_list`, `snippets_save { items }`, `todos_list`, `todos_save { items }` | library | the list as stored |
 | `disk_choose`, `disk_cancel`, `disk_list { id }`, `disk_reveal { id }`, `disk_trash { id }` | library | `{ ok, root, entries, reason }` / … |
+| `autooff_get`, `autooff_cancel` / `autooff_start { minutes }` | library | `{ endsAt, minutes }` / `{ ok, reason }` |
 | `settings_get`, `settings_set { patch }`, `settings_choose_notes_folder`, `settings_open_ollama`, `settings_cancel_setup`, `settings_test_mic_stop` | library | `settingsState()` |
 | `settings_pull_model { name }`, `settings_install_whisper { model }`, `settings_test_mic` | library | `{ ok, reason }` |
 | `settings_open_dictations`, `settings_open_log`, `settings_copy_diagnostics`, `settings_restart_capture` | library | — / bool |
@@ -244,8 +247,9 @@ Stages in `pipeline.rs` take the meeting dir, the injected closures (`AsrFn`, `C
 | `library:progress` | `libraryActivity()` |
 | `library:health` | `health()` |
 | `library:liveLine` | `{ id, text, speaker }` |
-| `library:show` | `'reader' \| 'quickcopy' \| 'disk' \| 'todos' \| 'settings'` |
+| `library:show` | `'reader' \| 'quickcopy' \| 'disk' \| 'todos' \| 'autooff' \| 'settings'` |
 | `disk:progress` | `{ files, dirs, current }` |
+| `autooff:changed` | `{ endsAt, minutes }` |
 | `settings:changed` | — |
 | `settings:micTest` | `{ testing, level?, micLabel?, micError? }` |
 | `library:synced` | `'settings' \| 'snippets' \| 'todos' \| 'dictations'` (arrived from the account) |

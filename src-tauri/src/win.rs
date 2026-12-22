@@ -2,7 +2,7 @@
 //!
 //! Each is small and fixed: hide or detach a child process, tie a child's life
 //! to ours, read free space, hold off sleep, press Ctrl+V, find the primary
-//! monitor, set the wallpaper. Nothing here takes text from a window.
+//! monitor, set the wallpaper, shut the PC down. Nothing here takes text from a window.
 
 #![allow(clippy::missing_safety_doc)]
 
@@ -13,14 +13,22 @@ use std::sync::mpsc;
 use std::sync::OnceLock;
 use std::time::{Duration, Instant};
 
-use windows_sys::Win32::Foundation::{CloseHandle, HANDLE, HWND, POINT, RECT};
+use windows_sys::Win32::Foundation::{CloseHandle, GetLastError, ERROR_SUCCESS, HANDLE, HWND, POINT, RECT};
 use windows_sys::Win32::Graphics::Gdi::{GetMonitorInfoW, MonitorFromPoint, MONITORINFO, MONITOR_DEFAULTTOPRIMARY};
+use windows_sys::Win32::Security::{
+    AdjustTokenPrivileges, LookupPrivilegeValueW, SE_PRIVILEGE_ENABLED, SE_SHUTDOWN_NAME, TOKEN_ADJUST_PRIVILEGES,
+    TOKEN_PRIVILEGES, TOKEN_QUERY,
+};
 use windows_sys::Win32::Storage::FileSystem::GetDiskFreeSpaceExW;
 use windows_sys::Win32::System::JobObjects::{
     AssignProcessToJobObject, CreateJobObjectW, JobObjectExtendedLimitInformation, SetInformationJobObject,
     JOBOBJECT_EXTENDED_LIMIT_INFORMATION, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
 };
 use windows_sys::Win32::System::Power::{SetThreadExecutionState, ES_CONTINUOUS, ES_SYSTEM_REQUIRED};
+use windows_sys::Win32::System::Shutdown::{
+    ExitWindowsEx, EWX_FORCE, EWX_POWEROFF, SHTDN_REASON_FLAG_PLANNED, SHTDN_REASON_MAJOR_OTHER,
+};
+use windows_sys::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
     GetAsyncKeyState, SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYEVENTF_KEYUP, VK_CONTROL, VK_LMENU,
     VK_LSHIFT, VK_LWIN, VK_MENU, VK_RMENU, VK_RSHIFT, VK_RWIN, VK_SHIFT,
@@ -126,6 +134,42 @@ impl Drop for SleepBlocker {
         if let Some(tx) = self.stop.take() {
             let _ = tx.send(());
         }
+    }
+}
+
+/// Enables the privilege a shutdown needs; every account holds it, disabled,
+/// unless a policy took it away.
+pub fn allow_power_off() -> Result<(), String> {
+    unsafe {
+        let mut token: HANDLE = std::ptr::null_mut();
+        if OpenProcessToken(GetCurrentProcess(), TOKEN_ADJUST_PRIVILEGES | TOKEN_QUERY, &mut token) == 0 {
+            return Err(format!("OpenProcessToken failed: {}", std::io::Error::last_os_error()));
+        }
+        let mut wanted: TOKEN_PRIVILEGES = std::mem::zeroed();
+        wanted.PrivilegeCount = 1;
+        wanted.Privileges[0].Attributes = SE_PRIVILEGE_ENABLED;
+        let ok = LookupPrivilegeValueW(std::ptr::null(), SE_SHUTDOWN_NAME, &mut wanted.Privileges[0].Luid) != 0
+            && AdjustTokenPrivileges(token, 0, &wanted, 0, std::ptr::null_mut(), std::ptr::null_mut()) != 0;
+        // The call succeeds even when it granted nothing; the last error tells.
+        let error = GetLastError();
+        CloseHandle(token);
+        if ok && error == ERROR_SUCCESS {
+            Ok(())
+        } else {
+            Err(format!("no shutdown privilege: {}", std::io::Error::from_raw_os_error(error as i32)))
+        }
+    }
+}
+
+/// Shuts Windows down and turns the machine off. Forced: apps are closed
+/// without being asked, so none can hold it up and unsaved work is lost.
+pub fn power_off() -> Result<(), String> {
+    allow_power_off()?;
+    let ok = unsafe { ExitWindowsEx(EWX_POWEROFF | EWX_FORCE, SHTDN_REASON_MAJOR_OTHER | SHTDN_REASON_FLAG_PLANNED) };
+    if ok == 0 {
+        Err(format!("ExitWindowsEx failed: {}", std::io::Error::last_os_error()))
+    } else {
+        Ok(())
     }
 }
 

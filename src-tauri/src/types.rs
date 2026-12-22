@@ -157,6 +157,14 @@ pub struct DiskEntry {
     pub inaccessible: Option<String>,
 }
 
+/// The auto-off timer: when it ends in epoch milliseconds, `None` when not set.
+#[derive(Debug, Clone, Serialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct AutoOffState {
+    pub ends_at: Option<u64>,
+    pub minutes: u32,
+}
+
 #[derive(Debug, Clone, Serialize)]
 pub struct DiskProgress {
     pub files: u64,

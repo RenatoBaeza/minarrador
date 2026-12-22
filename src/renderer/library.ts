@@ -3,7 +3,8 @@
 // This file is the page's entry point and owns what belongs to no one feature:
 // the sidebar that switches between them, the keyboard, and the signals from
 // main. Each feature is its own module beside it — library-reader (Recording),
-// library-quickcopy, library-disk, library-todos, library-settings — sharing the
+// library-quickcopy, library-disk, library-todos, library-autooff,
+// library-settings — sharing the
 // helpers in library-common. Everything the window can do is bounded by the
 // `library` bridge in library-bridge.ts; it has no Node access and no path of
 // its own — a meeting is a folder name it hands back to the main process.
@@ -17,6 +18,7 @@ import { renderSettings } from './library-settings.js';
 import { renderAccount } from './library-account.js';
 import { qcEditor, quickCopy, renderQuickCopy, saveQuickCopy } from './library-quickcopy.js';
 import { renderTodos, saveTodos, tdEditor, todo } from './library-todos.js';
+import { renderAutoOff, setAutoOff } from './library-autooff.js';
 import { diskProgressText, diskView, renderDisk } from './library-disk.js';
 
 /** Keystrokes settle before the main process reads every transcript on disk. */
@@ -54,6 +56,8 @@ async function showSection(mode: string): Promise<void> {
   } else if (mode === 'disk') {
     // The tree is kept while the window is open, so coming back finds it as left.
     if (entering) renderDisk();
+  } else if (mode === 'autooff') {
+    if (entering) void renderAutoOff();
   } else if (view.meeting) {
     renderReader(view.meeting);
   } else {
@@ -250,6 +254,9 @@ window.library.disk.onProgress((p) => {
   els.counts.textContent = diskProgressText(p);
   els.current.textContent = p.current ?? '';
 });
+
+// The timer started, or was cancelled from the tray.
+window.library.autoOff.onChanged(setAutoOff);
 
 // The lights under the record button, pushed whenever what they report on
 // changes — a source opening, Ollama answering, a recording's first seconds.

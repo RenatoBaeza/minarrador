@@ -2566,3 +2566,69 @@ label.row:hover {
   display: flex;
   gap: 1px;
 }
+
+/* ---------------------------------------------------------------- auto-off */
+
+.ao-box {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  border: 1px solid #2c2c34;
+  border-radius: 8px;
+  background: #1b1b21;
+  padding: 18px 20px;
+}
+
+.ao-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ao-presets .button[aria-pressed='true'] {
+  border-color: #4c6ef5;
+  background: rgba(76, 110, 245, 0.18);
+  color: #eaeaea;
+}
+
+.ao-custom {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #9ca3af;
+}
+
+.ao-number {
+  width: 68px;
+  padding: 6px 8px;
+  border: 1px solid #33333d;
+  border-radius: 6px;
+  background: #16161a;
+  color: #eaeaea;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  color-scheme: dark;
+}
+
+.ao-number + span {
+  margin-right: 8px;
+}
+
+.ao-clock {
+  font-size: 48px;
+  line-height: 1.1;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: #eaeaea;
+}
+
+.ao-when {
+  color: #c3c7d0;
+}
+
+.ao-note {
+  margin-top: 14px;
+  font-size: 12.5px;
+  color: #8b919d;
+}

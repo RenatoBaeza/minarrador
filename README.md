@@ -156,6 +156,15 @@ they compete with the folders beside them. Hover a line to show it in Explorer
 or move it to the Recycle Bin (you're asked first, and a meeting that is still
 recording or being written up can't be deleted from here).
 
+### Auto-off
+
+**Auto-off** in the app window's sidebar (`Ctrl+5`) shuts the PC down after a
+time you pick — a preset or any amount up to 24 hours. A notification warns you
+5 minutes and 1 minute before, and you can cancel from the window or the tray
+menu. The PC is kept awake until then, and a recording in progress is saved
+first. Every other app is forced to close, so **unsaved work is lost**. Quitting
+Minarrador cancels the timer.
+
 ### Voice input (dictation)
 
 Press **`Win+Shift+X`** anywhere in Windows to open the microphone, say what you

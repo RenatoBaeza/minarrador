@@ -275,6 +275,7 @@ pub fn refresh_tray() {
         current_dir: current.unwrap_or_default(),
         snippets: c.snippets.list(),
         hotkey: if settings.hotkey == "off" { String::new() } else { hotkey_label(&settings.hotkey) },
+        auto_off: crate::auto_off::label(),
         dictation_active: c.dictation.active(),
         dictation_transcribing: c.dictation.transcribing(),
         dictate_hotkey: if settings.dictate_hotkey == "off" { String::new() } else { hotkey_label(&settings.dictate_hotkey) },

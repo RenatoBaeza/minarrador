@@ -49,6 +49,8 @@ pub struct TrayView {
     pub current_dir: String,
     pub snippets: Vec<Snippet>,
     pub hotkey: String,
+    /// When the PC shuts itself down, or empty.
+    pub auto_off: String,
     pub dictation_active: bool,
     pub dictation_transcribing: bool,
     pub dictate_hotkey: String,
@@ -86,6 +88,9 @@ fn build_menu(app: &AppHandle, v: &TrayView) -> tauri::Result<Menu<Wry>> {
         let label = if v.dictation_active { "Stop dictation" } else { "Start dictation" };
         b.item(&MenuItemBuilder::with_id("dictate", with_key(label, &v.dictate_hotkey)).build(app)?)
     };
+    if !v.auto_off.is_empty() {
+        b = b.item(&MenuItemBuilder::with_id("autooff-cancel", format!("Cancel auto-off ({})", v.auto_off)).build(app)?);
+    }
     b = b.separator();
     let quit = if v.phase == Phase::Recording { "Quit Minarrador (saves the recording)" } else { "Quit Minarrador" };
     b.item(&MenuItemBuilder::with_id("quit", quit).build(app)?).build()
@@ -99,6 +104,7 @@ fn on_menu(app: &AppHandle, id: &str) {
             tauri::async_runtime::spawn(crate::recording::stop_recording());
         }
         "dictate" => crate::voice::toggle_dictation(),
+        "autooff-cancel" => crate::auto_off::cancel(),
         "quit" => crate::app::quit(),
         other => {
             if let Some(i) = other.strip_prefix("snip:").and_then(|n| n.parse::<usize>().ok()) {
@@ -138,12 +144,14 @@ impl AppTray {
             Phase::Idle => "Idle".into(),
         };
         let dir = if v.current_dir.is_empty() { String::new() } else { format!(" — {}", v.current_dir) };
-        let _ = self.tray.set_tooltip(Some(format!("Minarrador — {headline}{dir}")));
+        let off = if v.auto_off.is_empty() { String::new() } else { format!(" — PC off at {}", v.auto_off) };
+        let _ = self.tray.set_tooltip(Some(format!("Minarrador — {headline}{off}{dir}")));
         // The menu is rebuilt only when it would change, not on every tick.
         let key = format!(
-            "{:?}|{}|{}|{}|{}|{}",
+            "{:?}|{}|{}|{}|{}|{}|{}",
             v.phase,
             v.hotkey,
+            v.auto_off,
             v.dictation_active,
             v.dictation_transcribing,
             v.dictate_hotkey,

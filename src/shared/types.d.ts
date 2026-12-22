@@ -164,6 +164,13 @@ export interface DiskProgress {
   current: string;
 }
 
+/** The auto-off timer. */
+export interface AutoOffState {
+  /** Epoch milliseconds at which the PC shuts down, or null when not set. */
+  endsAt: number | null;
+  minutes: number;
+}
+
 export interface DiskChoice extends Outcome {
   root?: DiskEntry;
   entries?: DiskEntry[];
