@@ -29,7 +29,7 @@ Plus one `users` document per account (email, name, first and last seen). Audio,
    npx vercel deploy --prod
    ```
    `MONGODB_DB` is optional (default `minarrador`). See `.env.example`.
-4. **Build the app pointing at it.** The three values are compiled in:
+4. **Build the app pointing at it.** The three values are compiled in. Either copy `.env.example` in the repository root to `.env` and fill it in (`src-tauri/build.rs` reads it), or set them in the shell, which wins over the file:
    ```powershell
    $env:MINARRADOR_SYNC_URL = "https://<your-project>.vercel.app"
    $env:MINARRADOR_GOOGLE_CLIENT_ID = "<client id>"

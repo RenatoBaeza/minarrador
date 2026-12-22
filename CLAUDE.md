@@ -143,7 +143,7 @@ A second worker thread with its own mic stream, so dictation can run mid-meeting
 
 ### Account and sync (`oauth.rs`, `cloud.rs`, `server/`)
 
-Off until someone presses **Sign in with Google** in Settings, and absent from a build made without `MINARRADOR_SYNC_URL`, `MINARRADOR_GOOGLE_CLIENT_ID` and `MINARRADOR_GOOGLE_CLIENT_SECRET` (compiled in with `option_env!`; also read at run time; https only outside debug). Sign-in opens the system browser and receives the code on a one-shot `127.0.0.1:<random>` listener (PKCE, `state` checked). The refresh token goes to **Windows Credential Manager** (`keyring`, one entry per data folder); `sync.json` holds only the account's display info and per-kind progress.
+Off until someone presses **Sign in with Google** in Settings, and absent from a build made without `MINARRADOR_SYNC_URL`, `MINARRADOR_GOOGLE_CLIENT_ID` and `MINARRADOR_GOOGLE_CLIENT_SECRET` (compiled in with `option_env!`, from the shell or a root `.env` that `build.rs` loads — see `.env.example`; also read at run time; https only outside debug). Sign-in opens the system browser and receives the code on a one-shot `127.0.0.1:<random>` listener (PKCE, `state` checked). The refresh token goes to **Windows Credential Manager** (`keyring`, one entry per data folder); `sync.json` holds only the account's display info and per-kind progress.
 
 **What syncs**: `SYNCED_SETTINGS` (a subset of `LIBRARY_SETTINGS`: no paths, mic device, thread count, installed weights, login item or wallpaper), `snippets.json`, `todos.json`, `dictations.json`. Never audio, transcripts, notes or PDFs. The local files stay the source of truth; offline and signed out behave as before.
 
